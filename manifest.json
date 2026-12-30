@@ -1,0 +1,27 @@
+{
+  "id": "free-hand",
+  "name": "Free Hand",
+  "version": "1.0.0",
+  "author": "Diamonte",
+  "description": "Spellsword stance for every race. Fight with a one-handed weapon and an empty off hand to cast faster and cheaper, then weave spells and strikes to empower both. Adds the Bladecasting skill.",
+  "enabled": true,
+  "locales": "locales.json",
+  "entry": "plugin.js",
+  "settings": [
+    { "key": "castSpeedPct", "type": "number", "label": "Stance: cast speed bonus (%)", "labelKey": "fh.cfg.castSpeedPct", "min": 0, "max": 25, "step": 1, "default": 8 },
+    { "key": "spellCostPct", "type": "number", "label": "Stance: Destruction cost reduction (%)", "labelKey": "fh.cfg.spellCostPct", "min": 0, "max": 25, "step": 1, "default": 10 },
+    { "key": "flowDamagePct", "type": "number", "label": "Flow: weapon damage after a spell (%)", "labelKey": "fh.cfg.flowDamagePct", "min": 0, "max": 50, "step": 1, "default": 10 },
+    { "key": "flowPowerPct", "type": "number", "label": "Flow: spell power after a hit (%)", "labelKey": "fh.cfg.flowPowerPct", "min": 0, "max": 50, "step": 1, "default": 10 },
+    { "key": "flowSeconds", "type": "number", "label": "Flow: window (seconds)", "labelKey": "fh.cfg.flowSeconds", "min": 1, "max": 8, "step": 0.5, "default": 3 },
+    { "key": "skillScaling", "type": "boolean", "label": "Bladecasting skill scales bonuses (up to double at 100)", "labelKey": "fh.cfg.skillScaling", "default": true },
+    {
+      "key": "darkElfMode", "type": "select", "label": "Dark Elf stance bonus", "labelKey": "fh.cfg.darkElfMode", "default": "skip",
+      "options": [
+        { "value": "skip", "label": "Skip (DFF's Spellsword Resonance covers it)", "labelKey": "fh.cfg.darkElfMode.skip" },
+        { "value": "apply", "label": "Apply (use if Racial Overhaul is off)", "labelKey": "fh.cfg.darkElfMode.apply" }
+      ]
+    },
+    { "key": "lanternBlocks", "type": "boolean", "label": "A lit lantern breaks the stance (turn on if you carry lanterns in hand)", "labelKey": "fh.cfg.lanternBlocks", "default": false },
+    { "key": "showChip", "type": "boolean", "label": "Show HUD status chip", "labelKey": "fh.cfg.showChip", "default": true }
+  ]
+}

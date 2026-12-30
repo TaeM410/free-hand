@@ -1,0 +1,28 @@
+{
+  "en": {
+    "fh.skill.name": "Bladecasting",
+    "fh.skill.desc": "Fighting with a blade in one hand and magic in the other. Raised by weaving spells and weapon hits together.",
+    "fh.skill.tip.stance": "Stance: +{speed}% cast speed, -{cost}% Destruction cost.",
+    "fh.skill.tip.flow": "Flow: +{damage}% weapon damage, +{power}% spell power.",
+    "fh.chip.stance": "+{speed}% cast speed, -{cost}% Destruction cost.",
+    "fh.chip.darkElf": "Spellsword Resonance already grants your stance bonus. Flow still applies.",
+    "fh.chip.spellReady": "Next spell: +{power}% power ({sec}s).",
+    "fh.chip.spellIdle": "Land a weapon hit to empower your spells.",
+    "fh.chip.bladeReady": "Weapon hits: +{damage}% damage ({sec}s).",
+    "fh.chip.bladeIdle": "Cast a spell to empower your weapon.",
+    "fh.chip.flow": "Free Hand: Flow",
+    "fh.chip.name": "Free Hand",
+    "fh.chip.meta": "Spellsword stance",
+    "fh.cfg.castSpeedPct": "Stance: cast speed bonus (%)",
+    "fh.cfg.spellCostPct": "Stance: Destruction cost reduction (%)",
+    "fh.cfg.flowDamagePct": "Flow: weapon damage after a spell (%)",
+    "fh.cfg.flowPowerPct": "Flow: spell power after a hit (%)",
+    "fh.cfg.flowSeconds": "Flow: window (seconds)",
+    "fh.cfg.skillScaling": "Bladecasting skill scales bonuses (up to double at 100)",
+    "fh.cfg.darkElfMode": "Dark Elf stance bonus",
+    "fh.cfg.darkElfMode.skip": "Skip (DFF's Spellsword Resonance covers it)",
+    "fh.cfg.darkElfMode.apply": "Apply (use if Racial Overhaul is off)",
+    "fh.cfg.lanternBlocks": "A lit lantern breaks the stance (turn on if you carry lanterns in hand)",
+    "fh.cfg.showChip": "Show HUD status chip"
+  }
+}
