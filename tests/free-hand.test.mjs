@@ -100,10 +100,33 @@ test('spell after hit: touch, projectile in flight, area counts once',async()=>{
   const u=uses(p);land({cost:10},touch);assert.equal(uses(p),u+1);tellPlayerCast(p,touch,10);
   adv(9);near(pow(),1);
   // projectile released in the window, lands after it closed
-  hit(p);tellPlayerCast(p,fire,10);adv(4);near(pow(),1.105,'flight');const c={cost:10},u2=uses(p);land(c);land(c);land(c);assert.equal(uses(p),u2+1);near(pow(),1.105,'area');adv(2);near(pow(),1);
+  hit(p);tellPlayerCast(p,fire,10);adv(3);near(pow(),1.105,'flight');const c={cost:10},u2=uses(p);land(c);land(c);land(c);assert.equal(uses(p),u2+1);near(pow(),1.105,'area');adv(2);near(pow(),1);
   // projectile released with no hit
   tellPlayerCast(p,fire,10);near(pow(),1);
   const u3=uses(p);land({cost:0});land(null);tellSpellLanded({caster:p,target:p,spell:heal,r:{},self:true,cast:{cost:9}});assert.equal(uses(p),u3);
+});
+const power=(p,t=foe())=>spellPowerMult(p,t,{school:22});
+const landOn=(p,o={})=>tellSpellLanded({caster:p,target:foe(),spell:fire,r:{},self:false,cast:{cost:10},...o});
+test('1.0.1 missed projectile: closes after 4s, ends with the stance, pays no skill to other spells',async()=>{
+  const p=await boot(mk());hit(p);tellPlayerCast(p,fire,10);adv(3);const u=uses(p);
+  landOn(p,{spell:touch});assert.equal(uses(p),u,'touch spell paid by a missed projectile');near(power(p),1.105,'a touch landing must not close the flight');
+  p.equip.slots[21]=W(113);near(power(p),1,'shield raised');landOn(p);assert.equal(uses(p),u,'out of stance');p.equip.slots[21]=null;
+  hit(p);tellPlayerCast(p,fire,10);adv(4);near(power(p),1,'still open after 4s');
+});
+test('1.0.1 self or touch cast does not strip a projectile in flight',async()=>{
+  for(const other of [heal,touch]){const p=await boot(mk());hit(p);adv(2);tellPlayerCast(p,fire,10);adv(1);/* hit window closed, bolt still flying */tellPlayerCast(p,other,10);near(power(p),1.105);const u=uses(p);landOn(p);assert.equal(uses(p),u+1);}
+});
+test('1.0.1 reflected spells pay no skill',async()=>{
+  const p=await boot(mk());hit(p);const u=uses(p);landOn(p,{r:{reflected:1}});assert.equal(uses(p),u);landOn(p);assert.equal(uses(p),u+1);
+});
+test('1.0.1 companions and summons give no Flow and no skill',async()=>{
+  for(const k of ['team','mobileTeam']){const ally={...foe(),[k]:'PlayerAlly'};const p=await boot(mk());const u=uses(p);
+  tellPlayerCast(p,fire,10);assert.equal(weaponBlowMods(W(120),20,p,ally),20);assert.equal(weaponBlowMods(W(120),20,p,foe()),22);
+  hit(p,{target:ally});assert.equal(uses(p),u);near(power(p),1,'ally hit opened Flow');hit(p);const v=uses(p);near(power(p,ally),1);landOn(p,{target:ally});assert.equal(uses(p),v);}
+});
+test('1.0.1 Everflame Torch breaks the stance; Dwarven Pistolet keeps it',async()=>{
+  const p=await boot(mk());for(const l of [{templateIndex:701},{templateIndex:9,esArtifact:'everflame-torch'}]){p.lightSource=l;assert.equal(castSpeedModsPct(p),0);}
+  p.lightSource=null;p.equip.slots[19]=W(562);assert.ok(castSpeedModsPct(p)>0);
 });
 test('pausing cannot run out the window',async()=>{
   const p=await boot(mk());tellPlayerCast(p,fire,10);T+=600000;assert.equal(weaponBlowMods(W(120),20,p,foe()),22);
@@ -111,7 +134,7 @@ test('pausing cannot run out the window',async()=>{
 test('HUD chip follows stance, settings and unload; all hooks removed on unload',async()=>{
   const p=await boot(mk());assert.equal(getModStatusChips().length,1);hit(p);assert.match(JSON.stringify(getModStatusChips()),/Flow/);
   p.equip.slots[21]=W(113);adv(1);assert.equal(getModStatusChips().length,0);p.equip.slots[21]=null;adv(1);assert.equal(getModStatusChips().length,1);
-  set('showChip',false);reg.setModSetting;adv(1);assert.equal(getModStatusChips().length,0);set('showChip',true);adv(1);
+  set('showChip',false);adv(1);assert.equal(getModStatusChips().length,0);set('showChip',true);adv(1);
   p.customSkills[S].value=42;tellPlayerCast(p,fire,10);await ldr.unloadModPlugins();
   near(castSpeedModsPct(p),0);assert.equal(weaponBlowMods(W(120),20,p,foe()),20);assert.equal(getModStatusChips().length,0);assert.equal(getSkillDef(S)??null,null);
   await ldr.loadActiveModPlugins();assert.equal(skillValue(p,S),42,'skill kept');

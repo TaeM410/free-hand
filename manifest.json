@@ -1,7 +1,7 @@
 {
   "id": "free-hand",
   "name": "Free Hand",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "author": "Diamonte",
   "description": "Spellsword stance for every race. Fight with a one-handed weapon and an empty off hand to cast faster and cheaper, then weave spells and strikes to empower both. Adds the Bladecasting skill.",
   "enabled": true,

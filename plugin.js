@@ -1,4 +1,4 @@
-// Free Hand 1.0.0 - a spellsword stance for Daggerfall Forever (Mod API v2.3)
+// Free Hand 1.0.1 - a spellsword stance for Daggerfall Forever (Mod API v2.3)
 //
 // Stance: a one-handed weapon in one hand, nothing in the other.
 //   - faster casting and cheaper Destruction spells
@@ -16,6 +16,7 @@ export default function init(api) {
   const RACE_DARK_ELF = 4;
   const TORCH = 247;
   const LANTERN = 248;
+  const EVERFLAME = 701; // the Everflame Torch relic, held like a torch
   const RANGE_PROJECTILES = new Set([2, 4, 5]); // target at range, area at range, chain
   // Staff, Claymore, Dai-Katana, Flail, Warhammer, War Axe, Short Bow, Long Bow, Thunderlock, Hand Wraps
   const NOT_ONE_HANDED = new Set([115, 122, 123, 125, 126, 128, 129, 130, 560, 563]);
@@ -29,6 +30,9 @@ export default function init(api) {
     return Number.isFinite(v) ? v : fallback;
   };
   const isMe = (entity) => !!entity?.isPlayer && !entity.peer;
+  // Flow is for fighting enemies: never other players, companions or summons.
+  const isFoe = (target) =>
+    !!target && !target.isPlayer && target.team !== 'PlayerAlly' && target.mobileTeam !== 'PlayerAlly';
 
   // ── Skill ─────────────────────────────────────────────────────────────────
   const scaleAt = (skill) =>
@@ -73,7 +77,7 @@ export default function init(api) {
 
   function lightInHand(entity) {
     const light = entity.lightSource;
-    if (light?.templateIndex === TORCH) return true;
+    if (light?.templateIndex === TORCH || light?.templateIndex === EVERFLAME || light?.esArtifact === 'everflame-torch') return true;
     return light?.templateIndex === LANTERN && light.beltLantern !== true && api.settings.get('lanternBlocks') === true;
   }
 
@@ -117,23 +121,24 @@ export default function init(api) {
     w.left = seconds;
     w.at = now();
   };
-  const FLIGHT_SECONDS = 6;
-
-  const spellEmpowered = (entity) => isOpen(inFlight) || (isOpen(afterHit) && inStance(entity));
+  const FLIGHT_SECONDS = 4;
+  const isProjectile = (spell) => RANGE_PROJECTILES.has(spell?.rangeType);
 
   api.modifiers.weaponBlow('flow', (weapon, damage, attacker, target) => {
-    if (!(damage > 0) || !isMe(attacker) || target?.isPlayer) return damage;
+    if (!(damage > 0) || !isMe(attacker) || !isFoe(target)) return damage;
     if (!isOneHander(weapon) || !isOpen(afterSpell) || !inStance(attacker)) return damage;
     const bonus = pct('flowDamagePct', 10);
     return bonus > 0 ? Math.max(damage + 1, Math.round(damage * (1 + bonus / 100))) : damage;
   });
 
-  api.modifiers.spellPower('flow', (caster) =>
-    isMe(caster) && spellEmpowered(caster) ? pct('flowPowerPct', 10) : 0,
+  // The engine does not say which spell is landing here, so a projectile in flight is only known by its window.
+  // Leaving the stance ends the bonus, for the projectile too.
+  api.modifiers.spellPower('flow', (caster, target) =>
+    isMe(caster) && isFoe(target) && (isOpen(afterHit) || isOpen(inFlight)) && inStance(caster) ? pct('flowPowerPct', 10) : 0,
   );
 
   api.events.on('combatAttackResolved', (evt) => {
-    if (!isMe(evt?.attacker) || !evt.hit || !(evt.damage > 0) || evt.target?.isPlayer) return;
+    if (!isMe(evt?.attacker) || !evt.hit || !(evt.damage > 0) || !isFoe(evt.target)) return;
     if (!isOneHander(evt.weapon) || !inStance(evt.attacker)) return;
     if (isOpen(afterSpell)) api.skills.tally(SKILL_ID, 1);
     setWindow(afterHit, num('flowSeconds', 3));
@@ -143,22 +148,26 @@ export default function init(api) {
   // Touch, area and self spells land BEFORE this event; projectiles land after it.
   api.events.on('playerCast', ({ entity, spell, cost } = {}) => {
     if (!isMe(entity) || !(cost > 0) || !inStance(entity)) return;
-    setWindow(inFlight, RANGE_PROJECTILES.has(spell?.rangeType) && isOpen(afterHit) ? FLIGHT_SECONDS : 0);
+    // A touch, area or self spell must not cancel a projectile that is still flying.
+    if (isProjectile(spell)) setWindow(inFlight, isOpen(afterHit) ? FLIGHT_SECONDS : 0);
     setWindow(afterSpell, num('flowSeconds', 3));
     syncChip();
   });
 
   const paidCasts = new WeakSet(); // one skill use per cast, however many foes it hits
   api.events.on('spellLanded', (info) => {
-    if (!isMe(info?.caster) || info.self || info.target?.isPlayer) return;
+    if (!isMe(info?.caster) || info.self) return;
     const cast = info.cast;
     if (!cast || typeof cast !== 'object' || !(cast.cost > 0)) return;
-    if (spellEmpowered(info.caster) && !paidCasts.has(cast)) {
+    const projectile = isProjectile(info.spell);
+    const empowered = (isOpen(afterHit) || (projectile && isOpen(inFlight))) && inStance(info.caster);
+    // `reflected` counts the effects the foe turned back.
+    if (empowered && isFoe(info.target) && !info.r?.reflected && !paidCasts.has(cast)) {
       paidCasts.add(cast);
       api.skills.tally(SKILL_ID, 1);
     }
-    // Let the rest of an area or chain land, then close.
-    if (isOpen(inFlight)) setWindow(inFlight, Math.min(1, remaining(inFlight)));
+    // The projectile arrived: let the rest of its area or chain land, then close.
+    if (projectile && isOpen(inFlight)) setWindow(inFlight, Math.min(1, remaining(inFlight)));
   });
 
   // ── HUD ───────────────────────────────────────────────────────────────────
